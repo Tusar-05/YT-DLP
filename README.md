@@ -52,48 +52,69 @@ All downloads are processed locally on your computer with zero external cloud de
 
 ---
 
-## Quick Start & Setup (60 Seconds)
+## Installation & Quick Start
 
-### Step 1: Run the Setup Wizard
+### Method 1: Git Clone & 1-Step Setup (Recommended)
 
-From the project root:
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Tusar-05/YT-DLP.git
+   cd YT-DLP
+   ```
 
-```bash
-./setup.sh
-```
-
-The setup wizard automatically:
-1. Verifies and installs system dependencies (`python3`, `yt-dlp`, `ffmpeg` via `pacman`).
-2. Calculates the deterministic extension ID for your local repository folder.
-3. Registers the Native Messaging host (`com.yt_dlp_extension.host`) across all installed browsers (Chromium, Chrome, Brave, Edge, Firefox).
-4. Runs a live stdio protocol self-test to verify connectivity.
+2. **Run the Setup Wizard**:
+   ```bash
+   ./setup.sh
+   ```
+   The setup wizard automatically:
+   - Checks and installs system dependencies (`python3`, `yt-dlp`, `ffmpeg` via `pacman`).
+   - Computes the deterministic Chrome extension ID for your repository directory.
+   - Registers the Native Messaging host (`com.yt_dlp_extension.host`) across all installed browsers (Chromium, Google Chrome, Brave, Microsoft Edge, Firefox).
+   - Runs a live stdio 4-byte framing protocol self-test (`ping` → `pong`).
 
 ---
 
-### Step 2: Load the Extension in Your Browser
+### Method 2: From GitHub Release (.zip)
+
+1. Download `yt-dlp-extension.zip` from the [Latest Release](https://github.com/Tusar-05/YT-DLP/releases/latest).
+2. Unzip into your preferred directory (or clone the repo):
+   ```bash
+   unzip yt-dlp-extension.zip -d ~/yt-dlp-extension
+   ```
+3. Run the setup script to register the backend host:
+   ```bash
+   ./setup.sh
+   ```
+
+---
+
+### Loading the Extension in Your Browser
 
 #### Chromium, Google Chrome, Brave, or Microsoft Edge:
-1. Navigate to `chrome://extensions/` (or `brave://extensions/`).
-2. Enable **Developer mode** (toggle in the top-right corner).
-3. Click **Load unpacked**.
-4. Select the `extension/` directory inside this repository.
+1. Open your browser and navigate to:
+   - Chrome / Chromium: `chrome://extensions/`
+   - Brave: `brave://extensions/`
+   - Edge: `edge://extensions/`
+2. Turn **ON** the **Developer mode** toggle in the top-right corner.
+3. Click **Load unpacked** (top-left).
+4. Select the `extension/` folder inside this repository.
 
 #### Mozilla Firefox:
 1. Navigate to `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…**.
 3. Select `extension/manifest.json`.
 
-**That's it!** The extension is immediately connected to your local `yt-dlp` backend.
+**That's it!** The extension is immediately active and connected to your local `yt-dlp` host.
 
 ---
 
 ### Diagnostics & Management
 
-- **Run environment health check anytime**:
+- **Health check & diagnostics anytime**:
   ```bash
   ./setup.sh --doctor
   ```
-- **Package distributable extension zip**:
+- **Package clean distributable ZIP**:
   ```bash
   ./scripts/package.sh
   ```
@@ -127,7 +148,7 @@ Here you can:
 
 ## Running Tests
 
-The test suite covers binary protocol framing, format normalization, progress parsing, rate limit/cookie sanitization, cross-browser manifests, setup automation, and mock subprocess execution (44 tests):
+The test suite covers binary protocol framing, format normalization, progress parsing, rate limit/cookie sanitization, cross-browser manifests, setup automation, early cancellation races, and subprocess execution (46 tests):
 
 ```bash
 python3 -m unittest discover -s tests -v

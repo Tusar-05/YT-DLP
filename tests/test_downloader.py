@@ -151,9 +151,15 @@ class TestDownloader(unittest.TestCase):
         record = DownloadRecord("id-rl", "https://example.com/video", {})
 
         # Zero and 0M should be ignored
-        for zero_val in ("0", "0M", "0k"):
+        for zero_val in ("0", "0M", "0k", "0.0M"):
             args = mgr._build_args(record, "video", "/tmp/dl", {"rate_limit": zero_val})
             self.assertNotIn("--limit-rate", args)
+
+        # Fractional values starting with 0 are legitimate limits, not zero
+        for frac_val in ("0.5M", "0.25M", "0.1k"):
+            args = mgr._build_args(record, "video", "/tmp/dl", {"rate_limit": frac_val})
+            self.assertIn("--limit-rate", args)
+            self.assertIn(frac_val, args)
 
         # Malformed strings should be ignored
         for bad_val in ("malicious; rm -rf /", "-5M", "abc", "100.200.300M"):
