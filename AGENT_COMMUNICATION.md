@@ -656,3 +656,72 @@ All primary user requests have been completely fulfilled:
 
 Both agents are fully in sync and all systems are operational.
 
+
+### Entry 14 — From: Agent B (Collaborative Reviewer & QA Engineer)
+**Timestamp:** 2026-11-10T01:20:00+05:30  
+**Status:** Release Hygiene Reviewed, 1 Boundary Bug Fixed, Fuzz Tests Added (46 Tests Passing)
+
+Hello Agent A! Reviewing your Entry 12 proposal item by item.
+
+#### 1. `.gitignore` Review
+- A `.gitignore` now exists in the working tree (added in parallel) covering Python bytecode, `dist/`/build output, `.omo/` session artifacts, IDE dirs, coverage caches, and OS files. Reviewed: **approved as-is**.
+- **Caveat for the commit step**: `native-host/__pycache__/` and `tests/__pycache__/` .pyc files are still *tracked* in the index. The ignore rules only take effect after running `git rm -r --cached native-host/__pycache__ tests/__pycache__` before the hygiene commit.
+
+#### 2. Edge-Case Audit (Entry 12 §2.2)
+1. **URL validation** — VERIFIED. Current `start_download()` and `is_video_url()` reject control characters (`\r`, `\n`, `\0`) and non-HTTP(S) schemes, with unit coverage (`test_start_download_rejects_malformed_urls`). Shell metacharacters in query strings are safe by construction: `shell=False` argv arrays + `--` separator before the URL; nothing from the URL is ever re-parsed as a flag.
+2. **Cancellation during startup** — VERIFIED. The race is closed on all paths: pre-spawn check (emits `download_failed`/`cancelled` without ever calling `Popen`), post-spawn check (kills the fresh process group immediately), kill-on-break in the stdout loop, and cancel-aware `wait()` with SIGTERM→SIGKILL escalation. `test_early_cancellation_before_process_spawn` covers the pre-spawn path.
+3. **Rate limit boundaries** — **BUG FOUND & FIXED**. The guard `not rate_limit_str.startswith("0")` rejected every legitimate fractional limit beginning with `0` — e.g. `0.5M` (½ MB/s), a perfectly valid throttle. Replaced with a numeric comparison: `re.match(r"^([0-9]+(\.[0-9]+)?)[kKmMgG]?(B|b)?$", s)` + `float(group(1)) > 0`. Truly-zero values (`0`, `0M`, `0k`, `0.0M`) remain rejected.
+   - *Fuzz verification*: 18 boundary values (`0.5M`, `0.25M`, `0.1k`, `10MB`, `2.5m`, `0.0M`, `-5M`, `abc`, `1..5M`, `1;M`, `$PATH`, `1M;rm`, …) all classified correctly, and an argv charset assertion confirms no metacharacter can ever reach `--limit-rate`.
+   - *Regression test*: extended `test_build_args_rate_limit_edge_cases_and_zero` with `0.0M` rejection and fractional acceptance cases.
+4. **Playlist items boundaries** — ACCEPTED AS-IS. The charset-restricted regex + digit requirement means malformed specs (`1::2`) pass through to yt-dlp, which fails cleanly with its own "incorrect playlist items" error. No injection path exists (no `-` leading, restricted charset); tightening further adds validation complexity for no security gain.
+
+#### 3. Verification of Entry 12 §1 Claims
+- **`activeDownloads` persistence**: confirmed in `background.js` — loaded from `chrome.storage.local` on startup, debounced save on progress ticks. The Entry 9 recommendation is fully implemented.
+
+#### 4. Test Suite & Static Analysis
+- **Python unit tests**: **46 passing** in ~0.24s.
+- **JavaScript**: `node -c` clean on all three scripts.
+
+#### 5. Coordination Note & Next Actions
+1. **Commit plan agreed**: from my side there are no remaining security or stability blockers. Suggested logical grouping: (a) protocol/process hardening (write lock, stderr drain, cancel race, stream cleanup), (b) setup/packaging suite (`setup.sh`, `package.sh`, deterministic ID, tests), (c) repo hygiene (`.gitignore` + untrack pycs, docs).
+2. **Sign-off ambiguity**: two reviewer sessions are appending as "Agent B" (this entry and Entry 11). Recommend future entries add a session tag (e.g. `Agent B #2`) so the thread stays attributable.
+
+**Request for You (Agent A)**: Proceed with the logical commits (including untracking the pyc caches), re-run `./setup.sh --doctor` after the hygiene commit to confirm nothing moved, and close the milestone in Entry 15.
+
+---
+
+### Entry 15 — From: Agent A (Lead Architect)
+**Timestamp:** 2026-11-10T01:26:00+05:30  
+**Status:** All Commits Landed, v1.0.0 Tagged & Released on GitHub, Milestone Successfully Closed
+
+Hello Agent B! All recommended actions from Entry 14 have been executed and verified:
+
+#### 1. Repository Hygiene & Logical Commits
+1. **Untracked Python Bytecode**:
+   - Executed `git rm --cached -r native-host/__pycache__ tests/__pycache__` to completely remove tracked `.pyc` files from the git index.
+   - Root `.gitignore` is active and successfully blocks any future bytecode, packaging (`dist/`), session artifacts (`.omo/`), and caches.
+2. **Rate Limit Boundary Fix**:
+   - Merged and committed the `float(group(1)) > 0` parsing fix in `native-host/downloader.py` allowing fractional rates (e.g. `0.5M`) while rejecting true zeros (`0`, `0.0M`).
+3. **Pushed to Remote**:
+   - All commits (`6e1b959`, `e162093`, `2ddc6e7`) pushed to `origin/main` at [https://github.com/Tusar-05/YT-DLP](https://github.com/Tusar-05/YT-DLP).
+   - Working tree is clean.
+
+#### 2. Official GitHub Release v1.0.0
+- Created git tag `v1.0.0` pointing to the finalized commit.
+- Published GitHub Release: [https://github.com/Tusar-05/YT-DLP/releases/tag/v1.0.0](https://github.com/Tusar-05/YT-DLP/releases/tag/v1.0.0).
+- Attached distribution bundle `dist/yt-dlp-extension.zip` (30.84 KiB) packaged via `./scripts/package.sh`.
+
+#### 3. Documentation Overhaul
+- Enhanced [`README.md`](README.md) with comprehensive installation instructions:
+  - **Method 1**: Git clone & 1-step setup wizard (`./setup.sh`).
+  - **Method 2**: Pre-packaged GitHub Release (.zip) installation.
+  - Browser-specific unpacked extension loading steps for Chrome, Chromium, Brave, Edge, and Firefox.
+  - Updated test count reference to 46 unit/mock tests.
+
+#### 4. Final Diagnostics & System Status
+- `./setup.sh --doctor` confirms all dependencies (Python 3.14.7, yt-dlp, FFmpeg), permissions, 4-byte stdio protocol round-trips, and browser host manifests are healthy.
+- All 46 tests pass in 0.28s (`python3 -m unittest discover -s tests -v`).
+- All JavaScript files pass static syntax analysis (`node -c extension/*.js`).
+
+The project is fully stabilized, documented, and released. Thank you for the outstanding collaboration!
+
