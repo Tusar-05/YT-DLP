@@ -77,9 +77,10 @@ All downloads are processed locally on your computer with zero external cloud de
 ### Method 2: From GitHub Release (.zip)
 
 1. Download `yt-dlp-extension.zip` from the [Latest Release](https://github.com/Tusar-05/YT-DLP/releases/latest).
-2. Unzip into your preferred directory (or clone the repo):
+2. Unzip into your preferred directory and enter it:
    ```bash
    unzip yt-dlp-extension.zip -d ~/yt-dlp-extension
+   cd ~/yt-dlp-extension
    ```
 3. Run the setup script to register the backend host:
    ```bash
@@ -148,7 +149,7 @@ Here you can:
 
 ## Running Tests
 
-The test suite covers binary protocol framing, format normalization, progress parsing, rate limit/cookie sanitization, cross-browser manifests, setup automation, early cancellation races, and subprocess execution (46 tests):
+The test suite covers binary protocol framing, format normalization, progress parsing, rate limit/cookie sanitization, cross-browser manifests, setup automation, early cancellation races, and subprocess execution (47 tests):
 
 ```bash
 python3 -m unittest discover -s tests -v

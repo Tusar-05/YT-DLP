@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "yt-dlp Extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Download video and audio using a local yt-dlp backend via Native Messaging.",
   "author": "yt-dlp Extension",
 
