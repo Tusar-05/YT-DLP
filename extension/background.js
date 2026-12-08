@@ -102,7 +102,7 @@ function getNativePort() {
 function sendToNative(msg) {
   const port = getNativePort();
   if (!port) {
-    return Promise.reject(new Error("Native Messaging host not available. Run install.sh."));
+    return Promise.reject(new Error("Native Messaging host not available. Run ./setup.sh."));
   }
 
   return new Promise((resolve, reject) => {
